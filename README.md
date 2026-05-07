@@ -1,6 +1,8 @@
 # Minimal Agent Framework (MAF)
 
-A small, auditable, replayable agent runtime. One loop. Typed tools. Full traces. Nothing else.
+MAF is for engineers and operators who need a small agent runtime they can own, inspect, and replay. It runs one model/tool loop, validates typed tool calls, writes JSONL traces plus state snapshots, and can replay recorded tool results for debugging.
+
+Use it when you want local control over agents that call shell, filesystem, HTTP, or key-value tools. Skip it when you need a hosted product, multi-agent orchestration, long-term memory, or a large framework abstraction.
 
 ## Why MAF?
 
@@ -8,9 +10,17 @@ Every agent framework wants to be everything. MAF wants to be *understood*.
 
 - **One runtime loop** — read the source in 15 minutes
 - **Typed tools** with input/output schema validation
-- **JSONL traces** on every run — replay, debug, audit
+- **JSONL traces** on every run — replay tool outputs, debug failures, audit behavior
 - **Any OpenAI-compatible model** — OpenAI, Cerebras, Gemini, Groq, local models
 - **Sandboxed by default** — fs root boundaries, HTTP allowlists, tool allowlists
+
+## Operator Fit
+
+| Use this when | Do not use this when |
+|---------------|----------------------|
+| You need a minimal loop that is easy to audit. | You need swarm scheduling or multi-agent coordination. |
+| You want every model call and tool result persisted locally. | You want a managed hosted agent platform. |
+| You are testing operator workflows that must be replayable. | You need built-in product UI, memory, or retrieval layers. |
 
 ## Quickstart
 
@@ -63,7 +73,12 @@ maf run \
 
 MAF executes each step autonomously — calling `shell.exec`, processing JSON output, writing the report via `fs`, and returning the result. Every step is traced in JSONL.
 
-Related operator writeups:
+## Proof / Field Notes
+
+This repo is the proof artifact: a runnable CLI, typed tool contracts, JSONL trace persistence, replay support, golden trace validation, and docs for operating the runtime.
+
+The KPI example above mirrors the operator pattern in these Starkslab field notes:
+
 - [Datafast CLI for AI Agent Tools: Workflow, Artifacts, Handoffs](https://starkslab.com/notes/ai-developer-tools-datafast-cli-workflow)
 - [SEO CLI for AI Developer Tools: SERPs, Audits, Handoffs](https://starkslab.com/notes/ai-developer-tools-seo-cli-workflow)
 
