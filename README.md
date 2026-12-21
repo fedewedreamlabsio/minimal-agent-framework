@@ -1,39 +1,35 @@
 # Minimal Agent Framework (MAF)
 
-MAF is for engineers and operators who need a small agent runtime they can own, inspect, and replay. It runs one model/tool loop, validates typed tool calls, writes JSONL traces plus state snapshots, and can replay recorded tool results for debugging.
+Run an agent, inspect each model and tool call, then replay the run offline. MAF is a small Python runtime with one loop, typed tools and a local JSONL trace.
 
-Use it when you want local control over agents that call shell, filesystem, HTTP, or key-value tools. Skip it when you need a hosted product, multi-agent orchestration, long-term memory, or a large framework abstraction.
-
-## Why MAF?
-
-Every agent framework wants to be everything. MAF wants to be *understood*.
-
-- **One runtime loop** — read the source in 15 minutes
-- **Typed tools** with input/output schema validation
-- **JSONL traces** on every run — replay tool outputs, debug failures, audit behavior
-- **Any OpenAI-compatible model** — OpenAI, Cerebras, Gemini, Groq, local models
-- **Sandboxed by default** — fs root boundaries, HTTP allowlists, tool allowlists
-
-## Operator Fit
-
-| Use this when | Do not use this when |
-|---------------|----------------------|
-| You need a minimal loop that is easy to audit. | You need swarm scheduling or multi-agent coordination. |
-| You want every model call and tool result persisted locally. | You want a managed hosted agent platform. |
-| You are testing operator workflows that must be replayable. | You need built-in product UI, memory, or retrieval layers. |
+You can see the full round trip in [a recorded tool call](tests/golden/tool_success.json) and compare it with [a timeout](tests/golden/tool_timeout.json). The [replay tests](tests/test_replay.py) show how recorded results stand in for live tools.
 
 ## Quickstart
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-```
+Use Python 3.10 or later. This example uses the built-in mock provider. You can run it without an API key.
 
-### Mock (no API key needed)
-
-```bash
+```sh
+git clone https://github.com/fedewedreamlabsio/minimal-agent-framework.git
+cd minimal-agent-framework
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 maf run --provider mock --input "Hello from MAF"
 ```
+
+The command prints a `run_id`, `status=completed` and `final_output=Echo: Hello from MAF`. Copy the ID into the first line below to see the events and replay the run.
+
+```sh
+RUN_ID="paste-the-run-id-here"
+maf trace --run-id "$RUN_ID"
+maf replay --run-id "$RUN_ID"
+```
+
+The replay prints `replay_of` with the original ID, a new run ID and the same final output. Compare the [trace files](#traces--replay) in the two run directories.
+
+## Using a live model
+
+The built-in tools include shell commands. The working directory check controls where a command starts. The command still runs with your user's permissions. Review [the tool implementations](maf/power_tools.py) before enabling them with a live model.
 
 ### OpenAI
 
@@ -53,9 +49,9 @@ maf run \
   --input "List files and summarize what you find"
 ```
 
-## Real-World Example: Autonomous KPI Analysis
+## Example · Site traffic report
 
-This is how we actually use MAF — delegating a multi-step analytics task that calls external CLIs, processes the results, and writes a report:
+This example uses [DataFast CLI](https://github.com/fedewedreamlabsio/datafast-cli) and a live model to write a traffic report. Install and authenticate the CLI first.
 
 ```bash
 maf run \
@@ -73,11 +69,9 @@ maf run \
 
 MAF executes each step autonomously — calling `shell.exec`, processing JSON output, writing the report via `fs`, and returning the result. Every step is traced in JSONL.
 
-## Proof / Field Notes
+## Example trace and field notes
 
-This repo is the proof artifact: a runnable CLI, typed tool contracts, JSONL trace persistence, replay support, golden trace validation, and docs for operating the runtime.
-
-The KPI example above mirrors the operator pattern in these Starkslab field notes:
+I wrote up the CLI workflows on Starkslab.
 
 - [Datafast CLI for AI Agent Tools: Workflow, Artifacts, Handoffs](https://starkslab.com/notes/ai-developer-tools-datafast-cli-workflow)
 - [SEO CLI for AI Developer Tools: SERPs, Audits, Handoffs](https://starkslab.com/notes/ai-developer-tools-seo-cli-workflow)
@@ -156,16 +150,17 @@ Every run produces artifacts in `<trace_dir>/<run_id>/`:
 └── state.final.json     # Output state snapshot
 ```
 
-Replay any run deterministically:
+Replay a run using its full ID from the original output. The directory above uses an abbreviated example.
 
 ```bash
-maf replay --run-id 4f720ddf
+maf replay --run-id "$RUN_ID"
 ```
 
 ## Testing
 
 ```bash
-python3 -m pytest tests/ -x     # All tests
+python3 -m pip install pytest
+python3 -m pytest tests/ -x
 python3 scripts/validate_golden_traces.py  # Golden trace validation
 ```
 
